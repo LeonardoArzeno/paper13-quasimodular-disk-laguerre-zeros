@@ -1,0 +1,233 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{amsmath,amssymb,amsthm,mathrsfs}
+\usepackage{booktabs}
+\usepackage{graphicx}
+\usepackage{hyperref}
+\usepackage[margin=2.3cm]{geometry}
+
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{corollary}[theorem]{Corollary}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+\newtheorem{conjecture}[theorem]{Conjecture}
+
+\newcommand{\HH}{\mathbb{H}}
+\newcommand{\DD}{\mathbb{D}}
+\newcommand{\FF}{\mathcal{F}}
+
+\title{\textbf{The Prime-Detecting Quasimodular Form $R(\tau)$ in the Poincar\'e Disk:\\ Laguerre Expansion at $\tau = i$, Weight Decomposition, Instanton Approximations, and Zeros in Hyperbolic Balls}}
+
+\author{Leonardo Arzeno\thanks{ORCID: \texttt{0009-0006-0536-4673}. Lean~4 module \texttt{QuasimodularDiscoHiperbolico.lean} (24 theorems, 0 \texttt{sorry}), certification script \texttt{certifica\_disco\_hiperbolico.py} with \texttt{disco\_hiperbolico\_certificado.json}, zero-counting and animation scripts, and four animations accompany this preprint at \href{https://doi.org/10.5281/zenodo.24785135}{doi:10.5281/zenodo.24785135}.}}
+
+\date{December 3, 2026 (v1.0)}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+We study the quasimodular form $R(\tau) = \sum_{n \ge 1} r(n) q^n$, $r(n) = 5[(n^2 - n + 1)\sigma_1(n) - \sigma_3(n)]$, whose coefficients vanish exactly at the primes, in the Poincar\'e disk centered at $\tau = i$ via the Cayley chart $\tau = i(1+w)/(1-w)$. We prove: (i) for every $\gamma \in \mathrm{SL}_2(\mathbb{Z})$ with $\tau_0 = \gamma\tau$, $f = (c\tau + d)^{-1}$ and $u = 6ic/(\pi f)$, the exact weight decomposition $R(\tau) = f^6 P_6 + f^4 P_4 + f^2 P_2 + \tfrac{11}{48}$ with $P_6 = -\tfrac{5}{1728}((E_2 + u)^3 - 3(E_2 + u)E_4 + 2E_6)$ evaluated at $\tau_0$; (ii) the Taylor expansion $R(i\frac{1+w}{1-w}) = \sum_{m \ge 0} a_m w^m$ converges on the whole disk with $a_m = \sum_{n \ge 4} r(n) e^{-2\pi n} L_m^{(-1)}(4\pi n)$, where $L_m^{(-1)}$ is the generalized Laguerre polynomial; (iii) $G = (1 + q^2)R$ has exactly the zeros of $R$ in $\HH$, and the rotation $w \mapsto -w$ is the involution $S$. All algebraic and combinatorial steps (Cayley geometry, discrete parity selection rules, $S$-duality of $1 + q^2$, the cubic form of $P_6$, the quartic $0$-instanton $R_{\mathrm{pert}}$, and the coefficient identity $[w^m]\exp(-xw/(1-w)) = L_m^{(-1)}(x)$ as a formal composition) are formally verified in a Lean~4 module with 24 theorems, zero \texttt{sorry} and standard axioms only. The Laguerre coefficients agree with Cauchy integrals to relative error $7 \times 10^{-59}$ for $m \le 60$ at 50 digits. Numerically, the $1$-instanton truncation is about $2 \times 10^4$ times more accurate than the $0$-instanton one in the cusp collars, and the zeros of $R$ in hyperbolic balls $B_s(i)$ number $0, 4, 10, 24, 50, 90, 172$ for $s = 2, 2.5, \dots, 5$ (three independent checks), with zero-free radius $s_0 \approx 2.125762$. We also record that the single zero of $P_6(\tau_0; \alpha)$ in the fundamental domain appears when $|\alpha|$ crosses a value in $[0.995, 1.000]$, entering through the arc $|\tau_0| = 1$, and we formulate a heuristic conjecture for the density of zeros per tile. This work is independent of the twin prime problem and claims no progress on it.
+\end{abstract}
+
+\section{Introduction}
+
+Craig, van Ittersum and Ono~\cite{CIO2024} showed that suitable quasimodular combinations of MacMahon-type $q$-series detect the primes. In this series of preprints we work with the normalized detector
+\begin{equation}\label{eq:R}
+  R(\tau) = \sum_{n \ge 1} r(n)\, q^n, \qquad r(n) = 5\big[(n^2 - n + 1)\sigma_1(n) - \sigma_3(n)\big], \qquad q = e^{2\pi i \tau},
+\end{equation}
+for which $r(p) = 0$ at every prime $p$ (formally verified here, \texttt{rCoef\_prime}), $r(1) = r(2) = r(3) = 0$, and $r(n) > 0$ for composite $n$~\cite{Arzeno2026P2}; thus $R = 90q^4 + 600 q^6 + 1350 q^8 + \cdots$. Writing $E_2, E_4, E_6$ for the normalized Eisenstein series and $\theta = q\,\frac{d}{dq}$, the identities $\sum \sigma_1(n) q^n = (1 - E_2)/24$, $\sum \sigma_3(n) q^n = (E_4 - 1)/240$ and Ramanujan's $\theta E_2 = (E_2^2 - E_4)/12$, $\theta^2 E_2 = (E_2^3 - 3E_2E_4 + 2E_6)/72$ give
+\begin{equation}\label{eq:Rpoly}
+  R = -\tfrac{5}{1728}\big(E_2^3 - 3E_2E_4 + 2E_6\big) + \tfrac{5}{288}\big(E_2^2 - E_4\big) - \tfrac{E_4}{48} - \tfrac{5}{24}E_2 + \tfrac{11}{48},
+\end{equation}
+the holomorphic form of the mixed-weight decomposition $\widehat R = \widehat R_6 + \widehat R_4 + \widehat R_2 + \frac{11}{48}$ of~\cite{Arzeno2026P8}.
+
+This paper studies $R$ on the Poincar\'e disk $\DD$ centered at $\tau = i$. Our goals are structural: an exact local description of $R$ in every tile $\gamma^{-1}\FF$ of the modular tessellation, an exact expansion at the center of the disk, and a reliable numerical picture of the zeros of $R$ in hyperbolic balls, as groundwork for a hyperbolic valence law that remains open (Section~\ref{sec:open}).
+
+\paragraph{Scope.} This work is independent of the twin prime conjecture. The twin-prime detector $G = (1 + q^2)R$ of~\cite{Arzeno2026P2} has \emph{exactly} the zeros of $R$ in $\HH$ (Theorem~\ref{thm:lean}(I.4)), so no statement about zeros below carries twin-prime information.
+
+\section{Setup: Cayley chart and the weight decomposition}\label{sec:setup}
+
+Let $w = \frac{\tau - i}{\tau + i}$, so that $\tau = i\frac{1+w}{1-w}$ maps $\DD$ biholomorphically onto $\HH$, with $|w| = \tanh(\rho/2)$ and $\rho = d_{\HH}(\tau, i)$; the cusp $i\infty$ is $w = 1$ and the cusp $0$ is $w = -1$. Let $B_s = B_s(i) = \{\tau : d_{\HH}(\tau, i) < s\}$ and $C_s = \partial B_s$.
+
+For $\tau \in \HH$ let $\gamma = \left(\begin{smallmatrix} a & b \\ c & d \end{smallmatrix}\right) \in \mathrm{SL}_2(\mathbb{Z})$ reduce $\tau$ to $\tau_0 = \gamma\tau$ in the standard fundamental domain $\FF$, and set
+\begin{equation}\label{eq:fu}
+  f := a - c\tau_0 = \frac{1}{c\tau + d}, \qquad u := \frac{6ic}{\pi f} = -\frac{6i}{\pi(\tau_0 - \alpha)}, \qquad \alpha := \frac{a}{c}, \qquad \lambda := \frac{6ic}{\pi} = f u.
+\end{equation}
+With $S_1 = \theta E_2$, $S_2 = \theta^2 E_2$ evaluated at $\tau_0$, define
+\begin{align*}
+  P_6 &= -\tfrac{5}{24} S_2 - \tfrac{5}{48} S_1 u - \tfrac{5}{576} E_2 u^2 - \tfrac{5}{1728} u^3, \\
+  P_4 &= \tfrac{5}{24} S_1 + \tfrac{5}{144} E_2 u + \tfrac{5}{288} u^2 - \tfrac{1}{48} E_4, \qquad
+  P_2 = -\tfrac{5}{24}(E_2 + u).
+\end{align*}
+
+\begin{theorem}[Exact weight decomposition]\label{thm:decomp}
+For every $\tau \in \HH$ and every $\gamma \in \mathrm{SL}_2(\mathbb{Z})$ (not only the reducing one), with $\tau_0 = \gamma\tau$ and $f, u$ as in~\eqref{eq:fu},
+\begin{equation}\label{eq:decomp}
+\begin{gathered}
+  R(\tau) = f^6 P_6(\tau_0, u) + f^4 P_4(\tau_0, u) + f^2 P_2(\tau_0, u) + \tfrac{11}{48}, \\
+  P_6 = -\tfrac{5}{1728}\Big((E_2 + u)^3 - 3(E_2 + u)E_4 + 2E_6\Big)(\tau_0).
+\end{gathered}
+\end{equation}
+\end{theorem}
+
+\begin{proof}
+The classical transformation laws give $E_2(\tau) = f^2\big(E_2(\tau_0) + u\big)$, $E_4(\tau) = f^4 E_4(\tau_0)$ and $E_6(\tau) = f^6 E_6(\tau_0)$~\cite{Zagier2008}. Substituting into~\eqref{eq:Rpoly} and collecting powers of $f$ is the polynomial identity \texttt{R\_transform\_f\_u}; the closed form of $P_6$ is \texttt{P6\_eq\_cubic\_E2\_shift} (both in Lean, Theorem~\ref{thm:lean}).
+\end{proof}
+
+When $c \ne 0$ and $\operatorname{Im}\tau_0 \to \infty$ inside the tile, $q_0 = e^{2\pi i\tau_0} \to 0$. Setting $q_0 = 0$ ($E_2 = E_4 = E_6 = 1$, $S_1 = S_2 = 0$) gives the \emph{$0$-instanton} approximation, a quartic polynomial in $f$ (\texttt{R\_pert\_quartic\_exact}):
+\begin{equation}\label{eq:Rpert}
+  R_{\mathrm{pert}} = \Big(-\tfrac{1}{48} - \tfrac{5\lambda^2}{576}\Big) f^4 + \Big(\tfrac{5\lambda}{144} - \tfrac{5\lambda^3}{1728}\Big) f^3 + \Big(-\tfrac{5}{24} + \tfrac{5\lambda^2}{288}\Big) f^2 - \tfrac{5\lambda}{24} f + \tfrac{11}{48}.
+\end{equation}
+Keeping the terms of order $q_0$ ($E_2 = 1 - 24q_0$, $E_4 = 1 + 240q_0$, $S_1 = S_2 = -24q_0$) gives the \emph{$1$-instanton} approximation $R_{\mathrm{1inst}}$.
+
+\section{Formally verified results}\label{sec:lean}
+
+\begin{theorem}[Lean~4, \texttt{QuasimodularDiscoHiperbolico.lean}]\label{thm:lean}
+The following statements are proved in Lean~4 against Mathlib (469 lines, 24 theorems, exit code $0$, no warnings, no \texttt{sorry}, axioms \texttt{propext}, \texttt{Classical.choice}, \texttt{Quot.sound} only; compilation time $\approx 10$\,s).
+\begin{enumerate}
+  \item[(I.1)] \emph{Cayley geometry.} For $w \ne 1$: $\frac{\tau - i}{\tau + i} = w$; $\operatorname{Im}\tau = \frac{1 - |w|^2}{|1 - w|^2}$, hence $\operatorname{Im}\tau > 0 \iff |w| < 1$; for $w \ne \pm 1$: $-1/\tau(w) = \tau(-w)$, i.e.\ $S$ acts as the rotation by $\pi$.
+  \item[(I.2)] \emph{Angular parity selection.} For $F : \mathbb{R} \to \mathbb{C}$ sampled at $\theta_j = 2\pi j/(2M)$, the discrete Fourier coefficient $\hat c_m = \sum_j F(\theta_j)e^{-im\theta_j}$ vanishes for every odd $m$ if $F(\theta + \pi) = F(\theta)$, and for every even $m$ if $F(\theta + \pi) = -F(\theta)$.
+  \item[(I.3)] \emph{$S$-duality of $1 + q^2$.} If $F^S = \tau^k F$ ($\tau \ne 0$, $k \in \mathbb{Z}$), then $(1 + e^{4\pi i\tau})F - \tau^{-k}(1 + e^{-4\pi i/\tau})F^S = (e^{4\pi i\tau} - e^{-4\pi i/\tau})F$; the bracket vanishes at $\tau = i$, and for $|\tau| = 1$ one has $-1/\tau = -\bar\tau$ and $|e^{4\pi i\tau}| = |e^{-4\pi i/\tau}| = e^{-4\pi\operatorname{Im}\tau}$.
+  \item[(I.4)] \emph{The factor $1 + q^2$.} For $\operatorname{Im}\tau > 0$: $1 + e^{4\pi i\tau} \ne 0$ and $\operatorname{Re}(1 + e^{4\pi i\tau}) > 0$; for \emph{every} function $R$, $(1 + e^{4\pi i\tau})R(\tau) = 0 \iff R(\tau) = 0$ (also for the series~\eqref{eq:R}); and $r(p) = 0$ for every prime $p$.
+  \item[(I.5)] \emph{Polynomial identities} (in any field of characteristic $0$): the cubic form of $P_6$ in~\eqref{eq:decomp}, the quartic~\eqref{eq:Rpert}, and the algebraic content of Theorem~\ref{thm:decomp}.
+  \item[(II)] \emph{Laguerre.} With $L_0^{(-1)} = 1$ and $L_m^{(-1)}(x) = \sum_{j=1}^m \frac{(-1)^j}{j!}\binom{m-1}{j-1}x^j$, $L_m^{(1)}(x) = \sum_{j=0}^m (-1)^j\binom{m+1}{m-j}\frac{x^j}{j!}$: $L_m^{(-1)}(x) = -\frac{x}{m}L_{m-1}^{(1)}(x)$ for $m \ge 1$; in $\mathbb{R}[[w]]$, $y = -xw(1 + w + w^2 + \cdots)$ satisfies $y(1 - w) = -xw$, $[w^m]y^j = (-x)^j\binom{m-1}{j-1}$, the truncations $\sum_{j \le N} y^j/j!$ have $N$-independent $m$-th coefficient for $N \ge m$, and $[w^m]\exp\!\big(-\frac{xw}{1-w}\big) = L_m^{(-1)}(x)$.
+\end{enumerate}
+\end{theorem}
+
+The analytic inputs that are not in Mathlib (transformation laws of $E_2, E_4, E_6$, the $q$-series identity~\eqref{eq:Rpoly}, and the analytic convergence statements below) are proved on paper or quoted, and enter the Lean statements only as explicit equalities between numbers; no Lean theorem has a free hypothesis equivalent to its conclusion.
+
+\section{The Laguerre expansion at the center of the disk}\label{sec:laguerre}
+
+\begin{theorem}\label{thm:laguerre}
+For $|w| < 1$,
+\begin{equation}\label{eq:laguerre}
+  R\!\left(i\,\frac{1+w}{1-w}\right) = \sum_{m=0}^{\infty} a_m\, w^m, \qquad a_m = \sum_{n \ge 4} r(n)\, e^{-2\pi n}\, L_m^{(-1)}(4\pi n),
+\end{equation}
+where each $a_m$ is an absolutely convergent series and the power series converges absolutely and uniformly on compact subsets of $\DD$. The same holds for $G = (1+q^2)R$ with $r(n)$ replaced by $g(n) = r(n) + r(n-2)$.
+\end{theorem}
+
+\begin{proof}
+Since $w \mapsto \tau(w)$ is a biholomorphism $\DD \to \HH$ and $R$ is holomorphic on $\HH$, the function $R \circ \tau$ is holomorphic on $\DD$, so its Taylor series at $0$ converges absolutely and locally uniformly on $\DD$; it remains to identify the coefficients. From $\tau(w) = i + \frac{2iw}{1-w}$ we get $q(\tau(w))^n = e^{-2\pi n}\exp\!\big(-4\pi n\frac{w}{1-w}\big)$. For fixed $x$ the function $\exp(-xw/(1-w))$ is holomorphic on $\DD$ and its Taylor coefficients are those of the formal composition, which equal $L_m^{(-1)}(x)$ by Theorem~\ref{thm:lean}(II). Moreover $|L_m^{(-1)}(x)| \le \sum_{j \ge 1}\binom{m-1}{j-1}\frac{x^j}{j!}$ for $m \ge 1$, and $\sum_{m \ge j}\binom{m-1}{j-1}\rho^m = \big(\frac{\rho}{1-\rho}\big)^j$, so
+\[
+  \sum_{m \ge 0}\big|L_m^{(-1)}(x)\big|\rho^m \le \exp\!\Big(\frac{x\rho}{1-\rho}\Big) \qquad (x \ge 0,\ 0 \le \rho < 1).
+\]
+With $|r(n)| \le 10\, n^4$ we obtain $\sum_n\sum_m |r(n)|e^{-2\pi n}|L_m^{(-1)}(4\pi n)|\rho^m \le 10\sum_n n^4 e^{-2\pi n(1 - 2\rho/(1-\rho))} < \infty$ for $\rho < 1/3$. Fubini on $|w| < 1/3$ shows that the Taylor coefficients of $R \circ \tau$ are the $a_m$ of~\eqref{eq:laguerre}; for each fixed $m$ the series defining $a_m$ converges absolutely because $L_m^{(-1)}$ is a polynomial. By uniqueness of Taylor coefficients the expansion holds on all of $\DD$. The argument for $G$ is identical.
+\end{proof}
+
+\begin{remark}
+For fixed $m$ the terms of $a_m$ oscillate while $4\pi n < 4m$ (the oscillatory region of $L_m^{(-1)}$) and are damped by $e^{-2\pi n}$ beyond $n \approx m/\pi$, the Plancherel--Rotach transition~\cite{Szego1975}. Since the dominant term at small $m$ is $n = 4$, $a_m \approx 90e^{-8\pi}(-16\pi)^m/m!$ alternates in sign for $m \le 20$.
+\end{remark}
+
+\begin{proposition}[Numerical certification, \texttt{certifica\_disco\_hiperbolico.py}]\label{prop:cert}
+With \texttt{mpmath} at 50 significant digits (190 digits for the Laguerre sums), the Laguerre coefficients~\eqref{eq:laguerre} agree with the trapezoidal Cauchy integrals $\frac{1}{N\rho^m}\sum_k F(\tau(\rho e^{i\theta_k}))e^{-im\theta_k}$ on $|w| = \rho = 1/2$ to maximal relative error $7.0 \times 10^{-59}$ ($R$) and $5.2 \times 10^{-59}$ ($G$) for all $m \le 60$, with $N = 256$ and $N = 512$ agreeing to $9 \times 10^{-60}$. As a control, replacing $L_m^{(-1)}$ by $L_m^{(0)}$ produces relative errors $\ge 2 \times 10^{-2}$. The criterion ($< 10^{-30}$ for all $m \le 60$) was fixed before the run; the certificate is floating-point with high precision, not interval arithmetic.
+\end{proposition}
+
+\begin{table}[t]
+\centering\small
+\caption{Taylor coefficients $a_m$ of $R$ at $w = 0$ (Theorem~\ref{thm:laguerre}). Rows $m \le 60$: exact Laguerre sums (20 digits shown); rows $m \ge 100$: FFT on circles $|w| = \rho \approx 1 - 6/m$ ($N = 32768$), cross-checked against the exact values for $30 \le m \le 60$ (relative error $8 \times 10^{-15}$) and between neighbouring radii ($5 \times 10^{-13}$).}
+\label{tab:am}
+\begin{tabular}{@{}rl@{\qquad}rl@{}}
+\toprule
+$m$ & $a_m(R)$ & $m$ & $a_m(R)$ \\
+\midrule
+$0$ & $1.0945655509538719784 \times 10^{-9} = R(i)$ & $40$ & $2424.3988308790505686$ \\
+$1$ & $-5.5019505060570797581 \times 10^{-8}$ & $60$ & $8043.5580766557088431$ \\
+$2$ & $1.3277955891513557485 \times 10^{-6}$ & $100$ & $3.0205 \times 10^{4}$ \\
+$5$ & $-1.8962131224101184905 \times 10^{-3}$ & $500$ & $3.0600 \times 10^{6}$ \\
+$10$ & $3.2406168973673269304$ & $1000$ & $2.4440 \times 10^{7}$ \\
+$20$ & $201.25271227151608752$ & $1500$ & $7.7847 \times 10^{7}$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+A least-squares fit over $200 \le m \le 1500$ gives $|a_m| \approx m^{3.03}$ (numerical observation; we do not prove a growth law). Panel~A of Figure~\ref{fig:main} shows the partial sums $\sum_{m \le M}a_m w^m$ converging to $R$ on the disk; near $w = 1$ the value $R \approx 90q^4$ is far below the rounding error of the summands, which is visible as floating-point noise.
+
+\section{Instanton approximations in the tiles}\label{sec:inst}
+
+The reduction algorithm, the decomposition~\eqref{eq:decomp} with $q$-series blocks for $E_2, E_4, E_6, S_1, S_2$ at $\tau_0$ (14 terms, $|q_0| \le e^{-\pi\sqrt{3}} < 0.0044$), and the direct series at the cusp $i\infty$ were validated against 30--40-digit \texttt{mpmath} evaluations of~\eqref{eq:R}: relative error at most $6 \times 10^{-15}$ (relative to the size of the pieces) on 30 points with $0.08 \le \operatorname{Im}\tau \le 1$, and at most $8 \times 10^{-14}$ on 12 deep points with $0.003 \le \operatorname{Im}\tau \le 0.08$; the symmetry $R(-\bar\tau) = \overline{R(\tau)}$ holds exactly in floating point.
+
+On 136 random points in tiles with $c \ne 0$ and $1.2 < \operatorname{Im}\tau_0 < 40$, the median of $|R_{\mathrm{1inst}} - R|/|R_{\mathrm{pert}} - R|$ is $5.3 \times 10^{-5}$. Panel~B of Figure~\ref{fig:main} shows, along the geodesic from $i$ to $\xi = (\sqrt5 - 1)/2$, which piece of~\eqref{eq:decomp} dominates ($f^6P_6$ everywhere deep in the disk) and the relative errors of $R_{\mathrm{pert}}$ and $R_{\mathrm{1inst}}$, which are small in the cusp collars of the tiles and of order one in their interiors. Rigorous remainder bounds for the two truncations in terms of $(f, u, \operatorname{Im}\tau_0)$ are not proved here (Section~\ref{sec:open}).
+
+\section{Zeros of $R$ in hyperbolic balls (numerical)}\label{sec:zeros}
+
+\paragraph{Method.} Since $e^{-8\pi i\tau}$ never vanishes, $R$ and $H(\tau) := R(\tau)e^{-8\pi i\tau}$ have the same zeros. We count zeros of $H$ rather than $R$: near the cusp $i\infty$ one has $R = 90q^4(1 + O(q^2))$, whose phase $8\pi\operatorname{Re}\tau$ rotates faster than any feasible sampling of $C_s$ near $w = 1$, while $H \to 90$ there. (A first count based on the phase of $R$ itself produced spurious winding with ratios $\approx 1.6$ zeros per tile; we record this pitfall because exploratory counts of this kind are easy to obtain and wrong.) On a polar grid $\rho_k = k\,\Delta\rho$, $\theta_j = 2\pi(j + \frac12)/J$ (half-step offset, because $R$ is real on the real $w$-axis, where real zeros occur), the winding number of $H$ around each cell is computed, and each cell with nonzero winding is refined by Newton's method in $w$.
+
+\paragraph{Checks.} (C1) Two independent grids ($\Delta\rho = 0.01$, $J = 32768$; $\Delta\rho = 0.0073$, $J = 45056$) give the same refined zero counts $N(s)$ for all tested $s \le 5$. (C2) The winding number of $H$ on $C_s$ with adaptive bisection until every segment has $|\Delta\arg H| < \pi/4$ agrees with the grid count for $s \in \{2, 2.5, \dots, 5\}$. (C3) The zero set is symmetric under $w \mapsto \bar w$ (that is, $\tau \mapsto -\bar\tau$) to $3 \times 10^{-14}$, as it must be. Newton converged in all 212 cells; every cell had winding $\pm 1$ (no multiple zeros were detected).
+
+\begin{table}[t]
+\centering\small
+\caption{Zeros of $R$ in $B_s(i)$ (numerical, checks C1--C3) and the number of $\gamma \in \mathrm{PSL}_2(\mathbb{Z})$ with $a^2 + b^2 + c^2 + d^2 \le 2\cosh s$ (equivalently $d_{\HH}(\gamma^{-1}i, i) \le s$), compared with $6(\cosh s - 1)$.}
+\label{tab:zeros}
+\begin{tabular}{@{}rrrrr@{}}
+\toprule
+$s$ & $N_{\mathrm{zeros}}(R; B_s)$ & $\#\{\gamma\}$ & ratio & $6(\cosh s - 1)$ \\
+\midrule
+$2.0$ & $0$ & $26$ & $0$ & $16.6$ \\
+$2.5$ & $4$ & $34$ & $0.118$ & $30.8$ \\
+$3.0$ & $10$ & $66$ & $0.152$ & $54.4$ \\
+$3.5$ & $24$ & $90$ & $0.267$ & $93.4$ \\
+$4.0$ & $50$ & $162$ & $0.309$ & $157.8$ \\
+$4.5$ & $90$ & $274$ & $0.328$ & $264.1$ \\
+$5.0$ & $172$ & $442$ & $0.389$ & $439.3$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{First zeros.} The zeros closest to $i$ form conjugate-symmetric pairs related by $\tau \mapsto \tau + 1$:
+\[
+  \tau = \pm 0.276767 + 0.128626\,i \ (\rho = 2.125762), \qquad \tau = \pm 0.723233 + 0.128626\,i \ (\rho = 2.475321),
+\]
+followed by $\pm 0.215723 + 0.076775\,i$ ($\rho = 2.612612$) and $\pm 0.397544 + 0.060931\,i$ ($\rho = 2.945182$). Hence, numerically, the largest zero-free hyperbolic ball centered at $i$ has radius $s_0 \approx 2.125762$; this value is not interval-certified here.
+
+Panel~C of Figure~\ref{fig:main} shows $R$ on the disk with the tiles $\gamma^{-1}\FF$, the zeros, and the circle $C_5$.
+
+\section{The family $P_6(\tau_0; \alpha)$ (numerical)}\label{sec:p6}
+
+By Theorem~\ref{thm:decomp}, deep in the disk ($|f| = c|\tau_0 - \alpha|$ large) one has $R = f^6\big(P_6(\tau_0;\alpha) + O(|f|^{-2})\big)$ with
+\[
+  P_6(\tau_0; \alpha) = -\tfrac{5}{1728}\Big(\big(E_2(\tau_0) - \tfrac{6i}{\pi(\tau_0 - \alpha)}\big)^3 - 3\big(E_2(\tau_0) - \tfrac{6i}{\pi(\tau_0 - \alpha)}\big)E_4(\tau_0) + 2E_6(\tau_0)\Big),
+\]
+which depends on the tile only through $\alpha = a/c$, and satisfies $P_6(-\bar\tau_0; -\alpha) = \overline{P_6(\tau_0; \alpha)}$. Scanning $\alpha \in [0, 3]$ in steps of $0.005$ (pixel winding on a $1920 \times 1080$ grid of $|\operatorname{Re}\tau_0| \le 2.1$, $0.2 \le \operatorname{Im}\tau_0 \le 2.5625$, followed by Newton) we find: no zero of $P_6(\cdot;\alpha)$ in $\FF \cap \{\operatorname{Im}\tau_0 < 2.56\}$ for $0 \le \alpha \le 0.995$, and exactly one for $1.000 \le \alpha \le 3$. The zero enters through the arc $|\tau_0| = 1$ at $\tau_0 \approx -0.3304 + 0.9438\,i$ and moves to $-0.3599 + 1.0350\,i$ ($\alpha = 1.5$), $-0.3796 + 1.1049\,i$ ($\alpha = 2$) and $-0.4047 + 1.2101\,i$ ($\alpha = 3$). For larger $\alpha$ it climbs the cusp near $\operatorname{Re}\tau_0 = -\frac12$ ($-0.4577 + 1.5557\,i$ at $\alpha = 10$, $-0.4933 + 2.2732\,i$ at $\alpha = 100$) and leaves the computational window by $\alpha = 10^4$. Whether the critical value is exactly $\alpha_{\mathrm{crit}} = 1$ is not decided here. Panel~D of Figure~\ref{fig:main} shows the transition.
+
+\begin{remark}[Heuristic for the zero density]
+If the leading term $f^6P_6$ governed the count in each tile, a tile with $|\alpha| > \alpha_{\mathrm{crit}}$ would carry one zero and the others none. Among the $\gamma$ with $c \ge 1$ and $a^2 + b^2 + c^2 + d^2 \le 2\cosh s$, the fraction with $|a/c| > 1$ is $0.381, 0.427, 0.460, 0.475, 0.485$ for $s = 4, 5, 6, 7, 8$. The measured ratio of Table~\ref{tab:zeros} ($0.309$ and $0.389$ at $s = 4, 5$) is of the same size and also increasing. Both are consistent with a density of $\frac12 = \frac{6}{12}$ zero per tile, the value given by the classical valence formula for modular forms of weight $6$~\cite{Serre1973}. This is a heuristic, not a theorem: the cusp collars, the lower-order pieces and the tiles crossing $C_s$ are not controlled.
+\end{remark}
+
+\begin{conjecture}[Hyperbolic valence law, heuristic form]\label{conj:valence}
+$N_{\mathrm{zeros}}(R; B_s) \sim \tfrac12 \cdot 6(\cosh s - 1)$ as $s \to \infty$.
+\end{conjecture}
+
+\section{Animations}\label{sec:anim}
+
+Four 30-second animations (1920$\times$1080, 24 fps) accompany this preprint; a frame of each is shown in Figure~\ref{fig:main}. (A) $R$ and the partial sums $\sum_{m \le M}a_mw^m$ for $M = 0 \to 1500$; (B) the dominant piece and the instanton errors along a geodesic; (C) the zeros of $R$ and the circle $C_s$ for $s = 0 \to 5$ with the counts of Table~\ref{tab:zeros}; (D) $P_6(\tau_0;\alpha)$ for $\alpha = 0 \to 3$. Colour encodes the phase, brightness $\operatorname{Im}(\tau)^3|R|$ (or $|P_6|$ in D).
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\textwidth]{fig_paper13_disco_hiperbolico.png}
+\caption{Frames of the four animations. (A) $R$ (left) and $\sum_{m \le M}a_mw^m$ (right). (B) Clockwise from top left: $R$; dominant piece of~\eqref{eq:decomp}; relative error of $R_{\mathrm{1inst}}$; relative error of $R_{\mathrm{pert}}$. (C) Zeros of $R$ in $B_5(i)$ with the tiles $\gamma^{-1}\FF$. (D) $P_6(\tau_0;\alpha)$ near $\FF$ (bold).}
+\label{fig:main}
+\end{figure}
+
+\section{What is open}\label{sec:open}
+
+The following steps of the programme are \emph{not} done in this preprint: rigorous explicit remainder bounds for $R - R_{\mathrm{pert}}$ and $R - R_{\mathrm{1inst}}$; an interval-arithmetic (Rouch\'e) certificate of the zero-free radius $s_0$ and of the counts in Table~\ref{tab:zeros}; the count of zeros tile by tile, separating compact interior and cusp collar; a proof of the number of zeros of $P_6(\tau_0;\alpha)$ in $\FF$ on both sides of $\alpha_{\mathrm{crit}}$; and a proof (or disproof) of Conjecture~\ref{conj:valence}, to be compared with the known results on the zeros of $E_2$, which has infinitely many inequivalent zeros~\cite{ElBasraouiSebbar2010} and exactly one simple zero in each Ford circle~\cite{IJT2014,WoodYoung2014}, and on the zeros of Eisenstein series~\cite{RSD1970}.
+
+\begin{thebibliography}{99}
+\bibitem{Arzeno2026P2} L.~Arzeno, \emph{Quasimodular Polynomial Floor, Hyperbolic Sierpi\'nski Zeros, and the Twin-Prime Detector $G(q)$}, Zenodo preprint (2026), \href{https://doi.org/10.5281/zenodo.24697951}{doi:10.5281/zenodo.24697951}.
+\bibitem{Arzeno2026P8} L.~Arzeno, \emph{Unconditional Refinements of Proposition $(1-a)$ via Lichtman's Dispersion Estimates, Multi-Profile Fractional Bounds for $H_2$, and Rational Shifted Convolutions for $r(n)$}, Zenodo preprint (2026), \href{https://doi.org/10.5281/zenodo.24724232}{doi:10.5281/zenodo.24724232}.
+\bibitem{CIO2024} W.~Craig, J.-W.~van Ittersum, and K.~Ono, \emph{Integer partitions detect the primes}, Proc.\ Natl.\ Acad.\ Sci.\ USA \textbf{121} (2024), e2409417121.
+\bibitem{ElBasraouiSebbar2010} A.~El Basraoui and A.~Sebbar, \emph{Zeros of the Eisenstein series $E_2$}, Proc.\ Amer.\ Math.\ Soc.\ \textbf{138} (2010), 2289--2299.
+\bibitem{IJT2014} \"O.~Imamo\=glu, J.~Jermann, and \'A.~T\'oth, \emph{Estimates on the zeros of $E_2$}, Abh.\ Math.\ Semin.\ Univ.\ Hambg.\ \textbf{84} (2014), 123--138.
+\bibitem{RSD1970} F.~K.~C.~Rankin and H.~P.~F.~Swinnerton-Dyer, \emph{On the zeros of Eisenstein series}, Bull.\ London Math.\ Soc.\ \textbf{2} (1970), 169--170.
+\bibitem{Serre1973} J.-P.~Serre, \emph{A Course in Arithmetic}, Graduate Texts in Mathematics \textbf{7}, Springer, New York (1973).
+\bibitem{Szego1975} G.~Szeg\H{o}, \emph{Orthogonal Polynomials}, 4th ed., Amer.\ Math.\ Soc.\ Colloq.\ Publ.\ \textbf{23}, AMS, Providence (1975).
+\bibitem{WoodYoung2014} R.~Wood and M.~P.~Young, \emph{Zeros of the weight two Eisenstein series}, J.\ Number Theory \textbf{143} (2014), 320--333.
+\bibitem{Zagier2008} D.~Zagier, \emph{Elliptic modular forms and their applications}, in: \emph{The 1-2-3 of Modular Forms}, Universitext, Springer, Berlin (2008), 1--103.
+\end{thebibliography}
+
+\end{document}
